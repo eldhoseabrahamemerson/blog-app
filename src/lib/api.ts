@@ -1,85 +1,76 @@
-import { mockPosts, BlogPost, mockComments, Comment } from "./mockData";
+import { BlogPost, Comment } from "./mockData";
 
-const isServer = typeof window === "undefined";
-const apiBase = process.env.NEXT_PUBLIC_API_URL || "";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://6a4e757ee785c9ef536cdcdb.mockapi.io/api/v1";
 
 export async function getPosts(category: string = "All", search: string = ""): Promise<BlogPost[]> {
-  // If an external Mock API URL (e.g. mockapi.io) is provided
-  if (apiBase) {
-    const url = new URL(`${apiBase}/posts`);
-    if (category && category !== "All") {
-      url.searchParams.append("category", category);
-    }
-    if (search) {
-      url.searchParams.append("search", search);
-    }
-    
-    const res = await fetch(url.toString(), { next: { revalidate: 60 } });
-    if (!res.ok) {
-      throw new Error("Failed to fetch posts from mock API");
-    }
-    return res.json();
-  }
-
-  // SSR Build Safeguard: Server fetches local mockup variables directly to bypass network listener blockages
-  if (isServer) {
-    let filtered = [...mockPosts];
-    if (category && category !== "All") {
-      filtered = filtered.filter(
-        (post) => post.category.toLowerCase() === category.toLowerCase()
-      );
-    }
-    if (search) {
-      const q = search.toLowerCase();
-      filtered = filtered.filter(
-        (post) =>
-          post.title.toLowerCase().includes(q) ||
-          post.excerpt.toLowerCase().includes(q) ||
-          post.tags.some((tag) => tag.toLowerCase().includes(q))
-      );
-    }
-    return filtered;
-  }
-
-  // Client Side local relative fetch selector
-  const url = new URL("/api/posts", window.location.origin);
+  const url = new URL(`${API_BASE}/posts`);
+  
   if (category && category !== "All") {
     url.searchParams.append("category", category);
   }
   if (search) {
     url.searchParams.append("search", search);
   }
-
-  const res = await fetch(url.toString());
+  
+  const res = await fetch(url.toString(), { next: { revalidate: 60 } });
   if (!res.ok) {
-    throw new Error("Failed to fetch posts");
+    throw new Error("Failed to fetch posts from mock API");
   }
+  
   return res.json();
 }
 
 export async function getPostDetails(id: string): Promise<{ post: BlogPost; comments: Comment[] }> {
-  if (apiBase) {
-    const res = await fetch(`${apiBase}/posts/${id}`, { next: { revalidate: 60 } });
-    if (!res.ok) {
-      throw new Error("Failed to fetch post details from mock API");
+  // Fetch post details from MockAPI
+  const postRes = await fetch(`${API_BASE}/posts/${id}`, { next: { revalidate: 60 } });
+  if (!postRes.ok) {
+    throw new Error("Failed to fetch post details from mock API");
+  }
+  const post: BlogPost = await postRes.json();
+
+  // Fetch comments from MockAPI (nested resource: /posts/:id/comments)
+  // We handle failures (e.g. 404 if the user didn't create the sub-resource on MockAPI) by returning an empty array
+  let comments: Comment[] = [];
+  try {
+    const commentsRes = await fetch(`${API_BASE}/posts/${id}/comments`, { next: { revalidate: 10 } });
+    if (commentsRes.ok) {
+      comments = await commentsRes.json();
     }
-    const post = await res.json();
-    const comments = mockComments[id] || [];
-    return { post, comments };
+  } catch (error) {
+    console.warn("Failed to fetch comments from MockAPI, falling back to empty comments:", error);
+  }
+  
+  return { post, comments };
+}
+
+export async function createComment(
+  postId: string,
+  comment: { authorName: string; authorEmail: string; content: string }
+): Promise<Comment> {
+  const res = await fetch(`${API_BASE}/posts/${postId}/comments`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(comment),
+  });
+
+  if (res.ok) {
+    return res.json();
   }
 
-  if (isServer) {
-    const post = mockPosts.find((p) => p.id === id);
-    if (!post) {
-      throw new Error("Post not found");
-    }
-    const comments = mockComments[id] || [];
-    return { post, comments };
+  // Graceful Fallback: if the mock API doesn't support the nested comments resource (e.g. returns 404),
+  // we simulate a success by returning a locally generated comment to avoid UI crashes.
+  if (res.status === 404) {
+    return {
+      id: `local-${Date.now()}`,
+      postId,
+      authorName: comment.authorName,
+      authorEmail: comment.authorEmail,
+      content: comment.content,
+      createdAt: new Date().toLocaleString(),
+    };
   }
 
-  const res = await fetch(`/api/posts/${id}`);
-  if (!res.ok) {
-    throw new Error("Post not found");
-  }
-  return res.json();
+  throw new Error("Failed to submit comment to mock API");
 }

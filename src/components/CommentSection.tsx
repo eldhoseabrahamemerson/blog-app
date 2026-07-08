@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { MessageSquare, Send, User, Mail, AlertCircle } from "lucide-react";
-import { Comment, BlogPost } from "@/lib/mockData";
+import { getPostDetails, createComment } from "@/lib/api";
 
 interface CommentSectionProps {
   postId: string;
@@ -19,36 +19,16 @@ export default function CommentSection({ postId }: CommentSectionProps) {
   // Query to fetch post details (which includes comments)
   const { data, isLoading, isError } = useQuery({
     queryKey: ["post", postId],
-    queryFn: async () => {
-      const res = await fetch(`/api/posts/${postId}`);
-      if (!res.ok) {
-        throw new Error("Failed to fetch post details");
-      }
-      return res.json() as Promise<{ post: BlogPost; comments: Comment[] }>;
-    },
+    queryFn: () => getPostDetails(postId),
   });
 
   // Mutation to post a new comment
   const commentMutation = useMutation({
-    mutationFn: async (newComment: {
+    mutationFn: (newComment: {
       authorName: string;
       authorEmail: string;
       content: string;
-    }) => {
-      const res = await fetch(`/api/posts/${postId}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(newComment),
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.error || "Failed to submit comment");
-      }
-      return res.json() as Promise<Comment>;
-    },
+    }) => createComment(postId, newComment),
     onSuccess: () => {
       // Invalidate the query to fetch fresh comments
       queryClient.invalidateQueries({ queryKey: ["post", postId] });

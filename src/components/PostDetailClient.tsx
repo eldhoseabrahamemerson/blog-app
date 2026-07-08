@@ -3,11 +3,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useQuery } from "@tanstack/react-query";
-import { getPostDetails } from "@/lib/api";
+import { getPostDetails, getPosts } from "@/lib/api";
 import CommentSection from "./CommentSection";
 import BlogCard from "./BlogCard";
 import { ArrowLeft, Clock, Eye, Heart, Calendar } from "lucide-react";
-import { mockPosts } from "@/lib/mockData";
 
 interface PostDetailClientProps {
   postId: string;
@@ -18,6 +17,12 @@ export default function PostDetailClient({ postId }: PostDetailClientProps) {
   const { data, isLoading, isError } = useQuery({
     queryKey: ["post", postId],
     queryFn: () => getPostDetails(postId),
+  });
+
+  // Query all posts to determine related articles dynamically from API (placed unconditionally at top level)
+  const { data: postsData = [] } = useQuery({
+    queryKey: ["posts", "All", ""],
+    queryFn: () => getPosts("All", ""),
   });
 
   if (isLoading) {
@@ -41,14 +46,14 @@ export default function PostDetailClient({ postId }: PostDetailClientProps) {
   const { post } = data;
 
   // Find related articles (same category, excluding the current one)
-  const relatedPosts = mockPosts
+  const relatedPosts = postsData
     .filter((p) => p.category === post.category && p.id !== post.id)
     .slice(0, 3);
 
   // Fallback to latest posts if no articles are in the same category
   const fallbackRelated = relatedPosts.length > 0 
     ? relatedPosts 
-    : mockPosts.filter((p) => p.id !== post.id).slice(0, 3);
+    : postsData.filter((p) => p.id !== post.id).slice(0, 3);
 
   return (
     <div className="flex-1 bg-slate-50/20 dark:bg-slate-950 pb-24 pt-12">
