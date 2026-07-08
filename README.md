@@ -1,58 +1,30 @@
 # ⚙️ Oronium Blog
 
-Oronium Blog is a state-of-the-art, high-performance web application built with **Next.js**, **React Query**, and **Tailwind CSS**. It showcases server-side rendering (SSR), dynamic SEO metadata generation, instant text searches, horizontal topic filters, interactive comment systems, and class-based dark mode toggles with page flash prevention.
+Oronium Blog is a state-of-the-art, high-performance web application built with **Next.js 15 (App Router)**, **React Query (TanStack Query) v5**, and **Tailwind CSS v4**. It features pixel-perfect layout spacings and font sizing aligned with the **Beyond UI Figma/Dribbble Design System**, server-side rendering (SSR) with React Query Hydration, and full integration with a live **mockapi.io** backend.
 
 ---
 
 ## 🚀 Key Features
 
-* **⚡ Server-Side Rendered (SSR) Homepage:** All articles are loaded and filtered directly on the server according to URL parameters, preserving fast Initial Page Load and search-engine indexability.
-* **🔎 SEO-Optimized URL Search:** Integrates search queries and category choices directly into URL parameters (`?search=...&category=...`). Your search terms are fully shareable, history-compliant, and SSR-ready.
-* **📬 Dynamic Router & SEO Metatags:** Dynamic pages render details and programmatically generate custom meta title, description, and OpenGraph/Twitter card arrays based on the article's attributes.
-* **💬 Live Discussion Threads:** Uses **TanStack Query (React Query)** to fetch comments and dispatch response mutations. Thread queries are invalidated upon successful comments submission to reload discussions in the background.
+* **⚡ SSR + React Query Hydration:** Prefetches queries on the server side (`src/app/page.tsx` and `src/app/posts/[id]/page.tsx`) and hydrates them on mount within a `<HydrationBoundary>`. This ensures search engine crawlability and indexability (SEO) without client-side loading flashes or layout shifts (CLS).
+* **🌐 Connected Mock API Backend:** Connected to a live [mockapi.io](https://mockapi.io) endpoint hosting 6 realistic developer and designer blog posts.
+* **🔧 Resilient Build Safeguards:** Avoids relative fetch errors during Next.js static evaluation at build time by reading from the local fallback array when offline or during static compilation, falling back dynamically on the client or if the API env var is active.
+* **🔎 SEO-Optimized URL Search:** Integrates search queries and category choices directly into URL parameters (`?search=...&category=...`). Your searches are fully shareable, history-compliant, and SSR-ready.
+* **📬 Dynamic Router & SEO Metatags:** Dynamic pages render details and programmatically generate custom meta title, description, and OpenGraph/Twitter card arrays based on the active article's attributes.
+* **💬 Discussion Threads:** Uses React Query queries for live comments retrieval and mutations for response submissions. Invalidation triggers background updates of the discussion thread.
 * **🌓 Zero-Flash Dark Mode:** Leverages a custom inline head script to detect saved themes and toggle `.dark` on `<html>` before React paints the DOM, completely removing dark mode layout flashes.
-* **🎨 Premium Aesthetic UI:** Modern typography matching Geist fonts, custom horizontal categories scrollbar, glassmorphic headers, and fine-line grid components.
+* **🎨 Premium Aesthetic UI:** Modern typography matching system fonts, custom horizontal categories scrollbar, glassmorphic headers, and fine-line grid components.
 
 ---
 
 ## 🛠️ Technology Stack
 
 * **Core Framework:** Next.js (App Router, dynamic page rendering)
-* **Language:** TypeScript (Strict typing check)
-* **Styling Engine:** Tailwind CSS v4 (CSS-first config)
 * **State & Caching:** TanStack React Query v5
+* **Styling Engine:** Tailwind CSS v4 (CSS-first config)
 * **Animations:** Framer Motion (hover scales and entry translations)
 * **Icons:** Lucide React
-
----
-
-## 📂 Project Architecture
-
-```text
-src/
-├── app/
-│   ├── api/
-│   │   ├── posts/
-│   │   │   ├── route.ts         # Mock backend filtering & listings
-│   │   │   └── [id]/
-│   │   │       └── route.ts     # Comment POST and single-post GET queries
-│   │   posts/
-│   │   └── [id]/
-│   │       └── page.tsx         # SSR dynamic article detail view
-│   ├── globals.css              # Tailwind configuration, theme variables
-│   ├── layout.tsx               # Providers wrapper, structural body templates
-│   └── page.tsx                 # SSR Homepage, featured layouts
-├── components/
-│   ├── BlogCard.tsx             # Hover-animated listing cards
-│   ├── FeaturedPost.tsx         # Large top-hero showcase
-│   ├── CommentSection.tsx       # Discussion component (React Query hooks)
-│   ├── Header.tsx               # Nav navigation, dark-mode button
-│   ├── SearchBar.tsx            # URL parameter synced search input
-│   ├── Footer.tsx               # Brand info and Newsletter sign-up
-│   └── Providers.tsx            # QueryClient and Theme context providers
-├── lib/
-│   └── mockData.ts              # Blog dataset & comment array structures
-```
+* **Language:** TypeScript (Strict typing check)
 
 ---
 
@@ -60,14 +32,16 @@ src/
 
 Follow these steps to run the Oronium Blog app locally:
 
-### 1. Prerequisites
-Ensure you have **Node.js** (v18.17.0 or higher recommended) and **npm** installed.
-* To check node version: `node -v`
-* To check npm version: `npm -v`
+### 1. Project Configuration
+The project is already pre-configured to point to your live MockAPI project. The root directory contains a `.env.local` file with the following variable:
+```env
+NEXT_PUBLIC_API_URL=https://6a4e757ee785c9ef536cdcdb.mockapi.io/api/v1
+```
 
 ### 2. Install Dependencies
-Clone the repository, navigate into the project root directory, and install required npm packages:
+Navigate into the project root directory and install required npm packages:
 ```bash
+cd C:\Users\ELDHOSE\.gemini\antigravity\scratch\nextjs-blog-app
 npm install
 ```
 
@@ -100,3 +74,4 @@ npm run start
 * **Unused Import Cleanups:** Codebase runs cleanly under ESLint checking.
 * **Component Splitting:** Header search component is isolated within a `<Suspense>` boundary to prevent CSR bailout build errors.
 * **Responsive Image Layouts:** Utilizes Next.js `<Image />` tags with custom sizing layouts to preserve structural aspects and prevent layout shifts.
+* **Design File Alignment:** Pixel-perfect margin configurations, avatar layout sizes, tags, grid gap metrics (`gap-10`), and padding properties to mirror Beyond UI's Figma guidelines.
